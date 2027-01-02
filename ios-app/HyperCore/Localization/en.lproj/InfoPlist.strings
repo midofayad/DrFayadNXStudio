@@ -1,0 +1,6 @@
+/* Info.plist strings (docs/LOCALIZATION.md). The brand name is the same in every language. */
+"CFBundleDisplayName" = "Dr.Fayad NX Studio";
+"CFBundleName" = "Dr.Fayad NX Studio";
+"NSLocalNetworkUsageDescription" = "Dr.Fayad NX Studio uses the local network for local multiplayer (finding other players on the same Wi-Fi) and to reach the HyperForge game server whose address you enter.";
+"NSPhotoLibraryAddUsageDescription" = "Dr.Fayad NX Studio saves the screenshots and videos you take from the game menu to Photos. It does not read your photo library.";
+"NSBluetoothAlwaysUsageDescription" = "Dr.Fayad NX Studio uses Bluetooth to connect Nintendo Switch 2 controllers (Joy-Con 2 and Pro Controller 2).";

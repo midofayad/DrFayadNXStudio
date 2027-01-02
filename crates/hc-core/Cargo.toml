@@ -1,0 +1,12 @@
+[package]
+name = "hc-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Utilitaires partagés sans dépendance : écritures atomiques, chemins confinés, découpage UTF-8, journal de décisions et lecture control.nacp."
+
+[dev-dependencies]
+ibuilder-testkit = { path = "../ibuilder-testkit" }
+
+[lib]
+doctest = false

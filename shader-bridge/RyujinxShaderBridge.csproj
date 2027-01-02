@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- iBuilderNX's shader bridge: the engine's Switch-shader translator (dmsh_xlate over
+       Ryujinx.Graphics.Shader) published as a NativeAOT shared library for iOS, loaded by
+       dlopen in Build sessions only (blueprint section 3.1 #9, rules 1-5 of the decision doc).
+
+       TFM is a PURE `net9.0`: no iOS workload, hence no Mono runtime, no GC at launch and no
+       .NET signal handlers in the game process.  `PublishAotUsingRuntimePack` is what makes the
+       SDK take the NativeAOT runtime pack instead of the ILCompiler path that refuses iOS-like
+       RIDs (NETSDK1203) — verified on this machine: the dylib comes out as
+       `Mach-O 64-bit dynamically linked shared library arm64`, LC_BUILD_VERSION platform 2.
+
+       The sources are copied into generated/ by scripts/build-shader-bridge.sh (the engine's
+       Program.cs unchanged, Ryujinx.Graphics.Shader and Spv.Generator as the app build does):
+       nothing here compiles the engine tree in place. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>RyujinxShaderBridge</AssemblyName>
+    <RootNamespace>HyperCore.ShaderBridge</RootNamespace>
+    <OutputType>Library</OutputType>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- The engine's Ryujinx sources use C# 14 extension members, as their own project (net10.0)
+         does; the TFM stays net9.0 for the NativeAOT iOS-like runtime pack, the language version
+         is independent of it. -->
+    <LangVersion>14</LangVersion>
+    <OptimizationPreference>Speed</OptimizationPreference>
+    <PublishAot>true</PublishAot>
+    <PublishAotUsingRuntimePack>true</PublishAotUsingRuntimePack>
+    <NativeLib>Shared</NativeLib>
+    <SelfContained>true</SelfContained>
+    <StripSymbols>true</StripSymbols>
+    <IlcTrimMetadata>false</IlcTrimMetadata>
+    <!-- A heap a core, collected by as many threads: with one heap the translating threads waited for each other at each collection. 4,572 shaders on 6 threads of an M1 Pro, the same bytes:
+         6.4 s, 3.2 s with this and DOTNET_GCSegmentSize=2000000, 330 and 260 MB at the peak. With the finishing work of a build and 6 cores left, as on an iPhone: 7.3 to 4.5 s when it is
+         light, 8.7 to 7.2 s when it is heavy; on the slow cores alone 40 to 35 s. Slower only with more work than cores (8 other busy threads: 7.9 to 10 s). The app sets the segment size,
+         without which this mode reserves 20 GB of addresses, and turns it off beside a game (ios-app/HyperCore/Engine/ShaderBridgeLogic.swift). -->
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+    <!-- The concurrent collector stops the translating threads again and again (2 threads 13.9 -> 7.2 s, 4 threads 7.7 -> 3.2 s on a Mac without it); about 75 to 100 MB more at the peak. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="src/**/*.cs" />
+    <Compile Include="generated/**/*.cs" />
+    <!-- dmsh_xlate's source-sha mode prints the hash of these two; the chain checks the
+         translator was built from the source it ships beside it. -->
+    <EmbeddedResource Include="generated/Program.src0" LogicalName="src0" />
+    <EmbeddedResource Include="generated/dmsh_xlate.csproj" LogicalName="src1" />
+    <!-- Ryujinx's GLSL helper functions are read as embedded resources, as in the .NET app. -->
+    <EmbeddedResource Include="generated/ryu/Ryujinx.Graphics.Shader/CodeGen/Glsl/HelperFunctions/MultiplyHighS32.glsl" LogicalName="Ryujinx.Graphics.Shader.CodeGen.Glsl.HelperFunctions.MultiplyHighS32.glsl" />
+    <EmbeddedResource Include="generated/ryu/Ryujinx.Graphics.Shader/CodeGen/Glsl/HelperFunctions/MultiplyHighU32.glsl" LogicalName="Ryujinx.Graphics.Shader.CodeGen.Glsl.HelperFunctions.MultiplyHighU32.glsl" />
+    <EmbeddedResource Include="generated/ryu/Ryujinx.Graphics.Shader/CodeGen/Glsl/HelperFunctions/SwizzleAdd.glsl" LogicalName="Ryujinx.Graphics.Shader.CodeGen.Glsl.HelperFunctions.SwizzleAdd.glsl" />
+  </ItemGroup>
+</Project>
