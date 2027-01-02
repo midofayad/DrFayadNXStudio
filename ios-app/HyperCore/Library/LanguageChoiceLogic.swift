@@ -459,6 +459,11 @@ enum AccountUsersLogic {
         var nicknames: [Int: String]
 
         static let defaultSingle = Registry(mask: 1, nicknames: [:])
+
+        func isRegistered(_ slot: Int) -> Bool {
+            guard (1...maxUsers).contains(slot) else { return false }
+            return (mask & (1 << (slot - 1))) != 0
+        }
     }
 
     static func isValidNickname(_ nick: String) -> Bool {
